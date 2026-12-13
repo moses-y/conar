@@ -11,7 +11,6 @@ const linkClassName =
   'text-muted-foreground hover:text-foreground transition-colors'
 
 const COMMUNITY_LINKS = [
-  { href: SOCIAL_LINKS.GITHUB, label: 'GitHub' },
   { href: SOCIAL_LINKS.DISCORD, label: 'Discord' },
   { href: SOCIAL_LINKS.TWITTER, label: 'X' },
 ]

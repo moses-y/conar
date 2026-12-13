@@ -76,10 +76,6 @@ export const Base = ({
                   Discord
                 </Link>{' '}
                 ・{' '}
-                <Link className="text-primary" href={SOCIAL_LINKS.GITHUB}>
-                  GitHub
-                </Link>{' '}
-                ・{' '}
                 <Link className="text-primary" href={mainUrl ?? undefined}>
                   Website
                 </Link>

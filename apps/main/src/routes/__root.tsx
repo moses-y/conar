@@ -52,7 +52,7 @@ const structuredData = {
         price: '0',
         priceCurrency: 'USD',
       },
-      sameAs: [SOCIAL_LINKS.GITHUB, SOCIAL_LINKS.TWITTER, SOCIAL_LINKS.DISCORD],
+      sameAs: [SOCIAL_LINKS.TWITTER, SOCIAL_LINKS.DISCORD],
     },
     {
       '@type': 'Organization',
@@ -60,7 +60,7 @@ const structuredData = {
       name: 'Tamery',
       url: SITE_URL,
       logo: `${SITE_URL}/logo.png`,
-      sameAs: [SOCIAL_LINKS.GITHUB, SOCIAL_LINKS.TWITTER, SOCIAL_LINKS.DISCORD],
+      sameAs: [SOCIAL_LINKS.TWITTER, SOCIAL_LINKS.DISCORD],
     },
   ],
 } satisfies Graph

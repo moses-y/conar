@@ -5,7 +5,7 @@
 & {
   $ErrorActionPreference = 'Stop'
   $ProgressPreference = 'SilentlyContinue'
-  # Windows PowerShell 5.1 may still default to TLS 1.0, which GitHub and npm refuse.
+  # Windows PowerShell 5.1 may still default to TLS 1.0, which npm refuses.
   [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
   $version = $env:TAMERY_VERSION
@@ -16,40 +16,50 @@
       throw "Tamery install failed: could not look up the latest version. Check your connection, or set `$env:TAMERY_VERSION. $_"
     }
   }
-  # The version lands in the download URL, checksums.txt's included: a `..` in it would fetch both from another release.
+  # The version lands in the registry URLs: a `..` in it would fetch another package.
   if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
     throw "Tamery install failed: $version is not a version number."
   }
 
   # The OS's own architecture: an x64 PowerShell emulated on ARM reports AMD64 everywhere else.
   $cpu = if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') { 'arm64' } else { 'x64' }
-  $asset = "tamery-windows-$cpu.exe"
-  $url = "https://github.com/wannabespace/tamery/releases/download/cli-v$version"
+  $package = "@tamery/cli-windows-$cpu"
+  $url = "https://registry.npmjs.org/$package"
+  $tarball = "$url/-/cli-windows-$cpu-$version.tgz"
   $dir = Join-Path $HOME '.tamery\bin'
   $exe = Join-Path $dir 'tamery.exe'
   $download = "$exe.download"
-  $checksums = Join-Path $dir 'checksums.txt'
-  New-Item -ItemType Directory -Force -Path $dir | Out-Null
+  $unpacked = Join-Path $dir '.install'
+  $archive = Join-Path $unpacked 'package.tgz'
+  Remove-Item $unpacked -Recurse -Force -ErrorAction SilentlyContinue
+  New-Item -ItemType Directory -Force -Path $unpacked | Out-Null
 
   Write-Host "Downloading Tamery CLI $version for windows-$cpu"
   try {
-    Invoke-WebRequest -UseBasicParsing -Uri "$url/$asset" -OutFile $download
-    Invoke-WebRequest -UseBasicParsing -Uri "$url/checksums.txt" -OutFile $checksums
+    $integrity = (Invoke-RestMethod -Uri "$url/$version").dist.integrity
+    Invoke-WebRequest -UseBasicParsing -Uri $tarball -OutFile $archive
   } catch {
-    Remove-Item $download, $checksums -Force -ErrorAction SilentlyContinue
-    throw "Tamery install failed: could not download $url/$asset. Is $version a released version? $_"
+    Remove-Item $unpacked -Recurse -Force -ErrorAction SilentlyContinue
+    throw "Tamery install failed: could not download $package@$version. Is $version a released version? $_"
   }
 
-  $expected = Get-Content $checksums | ForEach-Object {
-    $hash, $name = $_ -split '\s+', 2
-    if ($name -and $name.TrimStart('*') -eq $asset) { $hash }
-  } | Select-Object -First 1
-  $actual = (Get-FileHash -Algorithm SHA256 -Path $download).Hash
-  Remove-Item $checksums -Force
-  if (-not $expected -or $expected -ne $actual) {
-    Remove-Item $download -Force
-    throw "Tamery install failed: the checksum of $asset does not match the release's checksums.txt. Nothing was installed."
+  $expected = if ($integrity -like 'sha512-*') {
+    [BitConverter]::ToString([Convert]::FromBase64String($integrity.Substring(7))).Replace('-', '')
   }
+  $actual = (Get-FileHash -Algorithm SHA512 -Path $archive).Hash
+  if (-not $expected -or $expected -ne $actual) {
+    Remove-Item $unpacked -Recurse -Force
+    throw "Tamery install failed: the checksum of $package@$version does not match npm's. Nothing was installed."
+  }
+
+  # WARN(engine): System32's bsdtar by path, as a GNU tar from Git on PATH reads `C:` as a remote host.
+  & (Join-Path $env:SystemRoot 'System32\tar.exe') -xzf $archive -C $unpacked package/bin/tamery.exe
+  if ($LASTEXITCODE -ne 0) {
+    Remove-Item $unpacked -Recurse -Force
+    throw "Tamery install failed: could not unpack $package@$version."
+  }
+  Move-Item (Join-Path $unpacked 'package\bin\tamery.exe') $download -Force
+  Remove-Item $unpacked -Recurse -Force
 
   # A running tamery.exe cannot be overwritten, only renamed.
   Remove-Item "$exe.old" -Force -ErrorAction SilentlyContinue

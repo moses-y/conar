@@ -3,7 +3,6 @@ import {
   ComputerTerminal01Icon,
   DiscordIcon,
   GitBranchIcon,
-  GithubIcon,
   LayoutTable02Icon,
   News01Icon,
   RoboticIcon,
@@ -202,12 +201,6 @@ const ResourcesPanel = () => {
         description="What changed in every version."
         aside={version && <Badge variant="secondary">{version}</Badge>}
         destination={{ to: '/releases' }}
-      />
-      <MenuLink
-        icon={GithubIcon}
-        title="GitHub"
-        description="Read the code, star it, send a fix."
-        destination={{ href: SOCIAL_LINKS.GITHUB }}
       />
       <MenuLink
         icon={DiscordIcon}

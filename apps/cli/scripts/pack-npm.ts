@@ -15,7 +15,6 @@ const shared = {
   author: pkg.author,
   bugs: pkg.bugs,
   homepage: 'https://docs.tamery.app/cli',
-  repository: pkg.repository,
   version: pkg.version,
 }
 

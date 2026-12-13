@@ -95,6 +95,7 @@ jobs:
             VITE_PUBLIC_SHARE_URL=https://share.tamery.app
             VITE_PUBLIC_WEB_URL=https://web.tamery.app
           secrets: |
+            GITHUB_TOKEN=${{ github.token }}
             POSTHOG_PERSONAL_API_KEY=${{ secrets.POSTHOG_PERSONAL_API_KEY }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}

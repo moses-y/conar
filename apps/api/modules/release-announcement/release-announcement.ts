@@ -1,4 +1,12 @@
-const IMAGE_ASSET_PREFIX = 'https://github.com/'
+const IMAGE_TYPES = {
+  avif: 'image/avif',
+  gif: 'image/gif',
+  jpeg: 'image/jpeg',
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+} as const
+
 const SKIPPED_BLOCK = /^(?:#|[-*+]\s|\d+[.)]\s|>|\||<|!\[)/u
 
 const releaseSummary = (body: string) =>
@@ -18,19 +26,36 @@ const releaseSummary = (body: string) =>
     )
     .find(Boolean) ?? null
 
-export const releaseAnnouncement = (release: {
-  assets: readonly { browser_download_url: string; content_type: string }[]
-  body?: string | null
-}) => {
-  const image = release.assets.find(
-    (asset) =>
-      asset.content_type.startsWith('image/') &&
-      asset.browser_download_url.startsWith(IMAGE_ASSET_PREFIX)
-  )?.browser_download_url
+const imageExtension = (name: string) => name.split('.').at(-1)?.toLowerCase()
 
-  if (!image) {
+/** WARN(contract): `routers/release-assets.ts` serves this path, so the repo's assets stay private. */
+export const releaseAssetUrl = (
+  apiUrl: string,
+  asset: { id: number; name: string }
+) => `${apiUrl}/release-assets/${asset.id}/${encodeURIComponent(asset.name)}`
+
+export const releaseAnnouncement = (
+  release: {
+    assets: readonly { content_type: string; id: number; name: string }[]
+    body?: string | null
+  },
+  apiUrl: string
+) => {
+  const asset = release.assets.find(
+    (candidate) =>
+      candidate.content_type.startsWith('image/') &&
+      Object.hasOwn(IMAGE_TYPES, imageExtension(candidate.name) ?? '')
+  )
+
+  if (!asset) {
     return null
   }
 
-  return { image, summary: release.body ? releaseSummary(release.body) : null }
+  return {
+    image: releaseAssetUrl(apiUrl, asset),
+    summary: release.body ? releaseSummary(release.body) : null,
+  }
 }
+
+export const releaseImageType = (name: string) =>
+  IMAGE_TYPES[imageExtension(name) as keyof typeof IMAGE_TYPES] ?? null

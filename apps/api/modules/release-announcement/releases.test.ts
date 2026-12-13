@@ -7,6 +7,7 @@ import {
   Fiber,
   Layer,
   Logger,
+  Option,
   Queue,
   Redacted,
   References,
@@ -22,7 +23,7 @@ import { GitHub } from '~/platform/github'
 
 import { Releases } from './releases'
 
-const KEY = 'releases:list:v1'
+const KEY = 'releases:list:v2'
 const HOUR = 60 * 60 * 1000
 
 const logged: {
@@ -39,6 +40,8 @@ const release = (tagName: string, id: number) => ({
     {
       browser_download_url: `https://github.com/wannabespace/tamery/releases/download/${tagName}/whats-new.png`,
       content_type: 'image/png',
+      id: id * 10,
+      name: 'whats-new.png',
       state: 'uploaded',
     },
   ],
@@ -55,7 +58,7 @@ const release = (tagName: string, id: number) => ({
 
 const listed = (tagName: string, id: number) => ({
   announcement: {
-    image: `https://github.com/wannabespace/tamery/releases/download/${tagName}/whats-new.png`,
+    image: `https://api.tamery.test/release-assets/${id * 10}/whats-new.png`,
     summary: 'Adds DuckDB.',
   },
   body: 'Adds DuckDB.',
@@ -81,6 +84,7 @@ const fakes = (options: {
   redis?: Record<string, string>
   redisHangs?: boolean
 }) => {
+  const assetRequests: unknown[] = []
   const values = new Map(Object.entries(options.redis ?? {}))
   const requests: Headers[] = []
   const signals: AbortSignal[] = []
@@ -120,6 +124,7 @@ const fakes = (options: {
     )
   )
   return {
+    assetRequests,
     commands,
     layer,
     nextWrite: Queue.take(writes).pipe(
@@ -145,12 +150,22 @@ const run = <A>(
               github.layer,
               Layer.succeed(ApiConfig, {
                 ALERTS_EMAIL: 'alerts@tamery.test',
-                GITHUB_TOKEN: Redacted.make('unused'),
+                API_URL: 'https://api.tamery.test',
+                GITHUB_TOKEN: Redacted.make('token'),
               } as never),
               Layer.succeed(Emails, {
                 send: () => Effect.succeed(true),
               } as never),
-              Layer.succeed(GitHub, { rest: { repos: {} } } as never)
+              Layer.succeed(GitHub, {
+                rest: {
+                  repos: {
+                    getReleaseAsset: (params: unknown) => {
+                      github.assetRequests.push(params)
+                      return Promise.resolve({ data: new ArrayBuffer(3) })
+                    },
+                  },
+                },
+              } as never)
             )
           ),
           Layer.provideMerge(
@@ -176,7 +191,7 @@ const warnings = (message: string) =>
     (entry) => Array.isArray(entry.message) && entry.message[0] === message
   )
 
-test('lists published releases anonymously and stores them in Redis', async () => {
+test('lists published releases with the token and stores them in Redis', async () => {
   const fake = fakes({
     github: () =>
       reply([
@@ -207,7 +222,7 @@ test('lists published releases anonymously and stores them in Redis', async () =
   expect(result.list).toEqual(expected)
   expect(result.write).toEqual({ fetchedAt: 0, releases: expected })
   expect(fake.requests).toHaveLength(1)
-  expect(fake.requests[0]?.has('authorization')).toBe(false)
+  expect(fake.requests[0]?.get('authorization')).toBe('Bearer token')
   expect(fake.requests[0]?.get('user-agent')).toBe('tamery')
 })
 
@@ -426,4 +441,38 @@ test('a caller leaving mid-refresh does not abort the GitHub request', async () 
     releases: [listed('v1.2.0', 1)],
   })
   expect(result.list).toEqual([listed('v1.2.0', 1)])
+})
+
+test('serves the image of a listed announcement', async () => {
+  const fake = fakes({ github: () => reply([release('v1.2.0', 1)]) })
+
+  const asset = await run(
+    fake,
+    Effect.andThen(Releases, (releases) => releases.asset(10, 'whats-new.png'))
+  )
+
+  expect(Option.isSome(asset) && asset.value.type).toBe('image/png')
+  expect(fake.assetRequests).toEqual([
+    {
+      asset_id: 10,
+      headers: { accept: 'application/octet-stream' },
+      owner: 'wannabespace',
+      repo: 'tamery',
+    },
+  ])
+})
+
+test.each([
+  ['an asset of no listed announcement', 20, 'whats-new.png'],
+  ['another name for a listed asset', 10, 'tamery.zip'],
+])('refuses %s', async (_, id, name) => {
+  const fake = fakes({ github: () => reply([release('v1.2.0', 1)]) })
+
+  const asset = await run(
+    fake,
+    Effect.andThen(Releases, (releases) => releases.asset(id, name))
+  )
+
+  expect(Option.isNone(asset)).toBe(true)
+  expect(fake.assetRequests).toHaveLength(0)
 })

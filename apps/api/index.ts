@@ -17,6 +17,7 @@ import { shutdown } from '~/platform/shutdown'
 import { attachmentsRouter } from '~/routers/attachments'
 import { healthRouter } from '~/routers/health'
 import { mcpServersRouter } from '~/routers/mcp-servers'
+import { releaseAssetsRouter } from '~/routers/release-assets'
 import { webhooksRouter } from '~/routers/webhooks'
 import { rpc } from '~/rpc/server'
 import { runtime, services } from '~/runtime'
@@ -129,6 +130,7 @@ const app = new Hono<{
   .route('/attachments', attachmentsRouter)
   .route('/health', healthRouter)
   .route('/mcp-servers', mcpServersRouter)
+  .route('/release-assets', releaseAssetsRouter)
 
 process.once('SIGTERM', shutdown)
 

@@ -1,4 +1,4 @@
-import { SOCIAL_LINKS } from '@tamery/shared/constants'
+import { CONTACT_EMAIL, DOCS_URL } from '@tamery/shared/constants'
 import type { MenuItemConstructorOptions } from 'electron'
 import { app, BrowserWindow, Menu, shell } from 'electron'
 
@@ -122,20 +122,14 @@ const buildTemplate = (
         },
         {
           click() {
-            shell.openExternal(`${SOCIAL_LINKS.GITHUB}#readme`)
+            shell.openExternal(DOCS_URL)
           },
           label: 'Documentation',
         },
         { type: 'separator' },
         {
           click() {
-            shell.openExternal(SOCIAL_LINKS.GITHUB)
-          },
-          label: 'Give us a Star on GitHub',
-        },
-        {
-          click() {
-            shell.openExternal(`${SOCIAL_LINKS.GITHUB}/issues/new/choose`)
+            shell.openExternal(`mailto:${CONTACT_EMAIL}`)
           },
           label: 'Report Issue',
         },

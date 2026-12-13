@@ -1,6 +1,6 @@
 ## 1. Overview
 
-Tamery connects to real databases with real credentials, so security decides how it is built. This page explains how we protect your connections, your data and your account, and how to tell us about a problem. Our documentation goes deeper on [where your data goes](https://docs.tamery.app/connections/security), [coding agents and MCP](https://docs.tamery.app/mcp/overview) and [safe storage](https://docs.tamery.app/account/safe-storage). Tamery is [open source](https://github.com/wannabespace/tamery) under AGPL-3.0, so you can read how it works in the code.
+Tamery connects to real databases with real credentials, so security decides how it is built. This page explains how we protect your connections, your data and your account, and how to tell us about a problem. Our documentation goes deeper on [where your data goes](https://docs.tamery.app/connections/security), [coding agents and MCP](https://docs.tamery.app/mcp/overview) and [safe storage](https://docs.tamery.app/account/safe-storage).
 
 ## 2. Your Connections
 
@@ -52,7 +52,7 @@ The desktop app runs every window in a sandbox, blocks remote debugging and navi
 
 ## 9. Reporting a Vulnerability
 
-If you find a security issue, report it privately through a [GitHub security advisory](https://github.com/wannabespace/tamery/security/advisories/new), not in a public issue. Include what you found, how to reproduce it and what an attacker could do with it. We will reply within 3 business days, work on a fix, and credit you once the fix ships, unless you prefer to stay anonymous. Please give us 90 days before you publish the details. Research in good faith on your own account, without reading other users' data or degrading the service, does not breach our Terms of Service. Our [security policy](https://github.com/wannabespace/tamery/blob/main/.github/SECURITY.md) has the details.
+If you find a security issue, report it privately to [hello@tamery.app](mailto:hello@tamery.app). Include what you found, how to reproduce it and what an attacker could do with it. We will reply within 3 business days, work on a fix, and credit you once the fix ships, unless you prefer to stay anonymous. Please give us 90 days before you publish the details. Research in good faith on your own account, without reading other users' data or degrading the service, does not breach our Terms of Service.
 
 ## 10. Incidents
 

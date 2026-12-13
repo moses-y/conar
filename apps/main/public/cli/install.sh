@@ -66,12 +66,13 @@ main() {
     version=$(curl -fsSL https://registry.npmjs.org/-/package/tamery/dist-tags | sed -n 's/.*"latest": *"\([^"]*\)".*/\1/p')
   fi
   [ -n "$version" ] || fail "could not look up the latest version. Check your connection, or set TAMERY_VERSION."
-  # The version lands in the download URL, checksums.txt's included: a `..` in it would fetch both from another release.
+  # The version lands in the registry URLs: a `..` in it would fetch another package.
   printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' ||
     fail "$version is not a version number."
 
-  asset="tamery-$target"
-  url="https://github.com/wannabespace/tamery/releases/download/cli-v$version"
+  package="@tamery/cli-$target"
+  url="https://registry.npmjs.org/$package"
+  tarball="$url/-/cli-$target-$version.tgz"
 
   mkdir -p "$INSTALL_DIR"
   # Inside the install folder, so the final mv is a rename that a running machine doesn't block.
@@ -79,25 +80,30 @@ main() {
   trap 'rm -rf "$tmp"' EXIT
 
   printf 'Downloading Tamery CLI %s for %s\n' "$version" "$target"
-  curl -fL --progress-bar -o "$tmp/$asset" "$url/$asset" ||
-    fail "could not download $url/$asset. Is $version a released version?"
-  curl -fsSL -o "$tmp/checksums.txt" "$url/checksums.txt" ||
-    fail "could not download $url/checksums.txt."
+  manifest=$(curl -fsSL "$url/$version") ||
+    fail "could not look up $package@$version. Is $version a released version?"
+  integrity=$(printf '%s' "$manifest" | sed -n 's/.*"integrity": *"sha512-\([^"]*\)".*/\1/p')
+  [ -n "$integrity" ] || fail "$package@$version has no checksum on npm."
+  curl -fL --progress-bar -o "$tmp/package.tgz" "$tarball" ||
+    fail "could not download $tarball. Is $version a released version?"
 
-  expected=$(awk -v name="$asset" '$2 == name || $2 == "*" name { print $1 }' "$tmp/checksums.txt")
-  if command -v sha256sum >/dev/null 2>&1; then
-    actual=$(sha256sum "$tmp/$asset" | cut -d ' ' -f 1)
+  # WARN(engine): npm keeps a base64 sha512, while sha512sum and shasum print hex; macOS before 13 decodes with -D only.
+  expected=$({ printf '%s' "$integrity" | base64 -d 2>/dev/null || printf '%s' "$integrity" | base64 -D; } | od -An -v -tx1 | tr -d ' \n')
+  if command -v sha512sum >/dev/null 2>&1; then
+    actual=$(sha512sum "$tmp/package.tgz" | cut -d ' ' -f 1)
   elif command -v shasum >/dev/null 2>&1; then
-    actual=$(shasum -a 256 "$tmp/$asset" | cut -d ' ' -f 1)
+    actual=$(shasum -a 512 "$tmp/package.tgz" | cut -d ' ' -f 1)
   else
-    fail "sha256sum or shasum is needed to check the download."
+    fail "sha512sum or shasum is needed to check the download."
   fi
   if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
-    fail "the checksum of $asset does not match the release's checksums.txt. Nothing was installed."
+    fail "the checksum of $package@$version does not match npm's. Nothing was installed."
   fi
 
-  chmod +x "$tmp/$asset"
-  mv -f "$tmp/$asset" "$INSTALL_DIR/tamery"
+  tar -xzf "$tmp/package.tgz" -C "$tmp" package/bin/tamery ||
+    fail "could not unpack $package@$version."
+  chmod +x "$tmp/package/bin/tamery"
+  mv -f "$tmp/package/bin/tamery" "$INSTALL_DIR/tamery"
 
   printf 'Installed Tamery CLI %s to %s\n' "$version" "$INSTALL_DIR/tamery"
   add_to_path

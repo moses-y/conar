@@ -1,7 +1,6 @@
 import {
   BrushIcon,
   DiscordIcon,
-  GithubIcon,
   Globe02Icon,
   HistoryIcon,
   Logout03Icon,
@@ -61,7 +60,6 @@ const SOCIAL_ROWS = [
   { href: 'https://tamery.app', icon: Globe02Icon, label: 'Website' },
   { href: SOCIAL_LINKS.TWITTER, icon: NewTwitterIcon, label: 'X' },
   { href: SOCIAL_LINKS.DISCORD, icon: DiscordIcon, label: 'Discord' },
-  { href: SOCIAL_LINKS.GITHUB, icon: GithubIcon, label: 'GitHub' },
 ] as const
 
 export const UserButton = ({

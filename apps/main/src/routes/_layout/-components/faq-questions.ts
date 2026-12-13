@@ -27,9 +27,4 @@ export const FAQ_QUESTIONS = [
       'The desktop app runs a local MCP server for Claude Code, Cursor and other clients. Per connection you decide whether agents can read, write, or ask you before every write.',
     question: 'Can AI agents use my databases?',
   },
-  {
-    answer:
-      'Yes, under AGPL-3.0. The code, encryption included, is on GitHub for anyone to audit.',
-    question: 'Is Tamery open source?',
-  },
 ]

@@ -1,7 +1,16 @@
 import { generateReleaseNotes } from '@tamery/ai/server/features'
 import { ListReleases } from '@tamery/api-contract/release-announcement/list-releases'
 import { GITHUB_REPO_NAME, GITHUB_REPO_OWNER } from '@tamery/shared/constants'
-import { Cause, Clock, Context, Effect, Layer, Option, Schema } from 'effect'
+import {
+  Cause,
+  Clock,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schema,
+} from 'effect'
 import {
   Headers,
   HttpClient,
@@ -16,13 +25,17 @@ import { ApiConfig } from '~/platform/config'
 import { Emails } from '~/platform/emails'
 import { GitHub } from '~/platform/github'
 
-import { releaseAnnouncement } from './release-announcement'
+import {
+  releaseAnnouncement,
+  releaseAssetUrl,
+  releaseImageType,
+} from './release-announcement'
 
 const repo = { owner: GITHUB_REPO_OWNER, repo: GITHUB_REPO_NAME }
 
 const releasesUrl = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/releases?per_page=100`
 
-const STORED_KEY = 'releases:list:v1'
+const STORED_KEY = 'releases:list:v2'
 const STORED_FOR_SECONDS = 7 * 24 * 60 * 60
 const FRESH_FOR_MS = 60 * 60 * 1000
 const BACKOFF_MS = 15 * 60 * 1000
@@ -30,8 +43,9 @@ const BACKOFF_MS = 15 * 60 * 1000
 const gitHubRelease = Schema.Struct({
   assets: Schema.Array(
     Schema.Struct({
-      browser_download_url: Schema.String,
       content_type: Schema.String,
+      id: Schema.Number,
+      name: Schema.String,
     })
   ),
   body: Schema.optional(Schema.NullOr(Schema.String)),
@@ -53,13 +67,16 @@ const StoredReleases = Schema.fromJsonString(
 const decodeStored = Schema.decodeUnknownEffect(StoredReleases)
 const encodeStored = Schema.encodeEffect(StoredReleases)
 
-const publishedReleases = (releases: readonly (typeof gitHubRelease.Type)[]) =>
+const publishedReleases = (
+  releases: readonly (typeof gitHubRelease.Type)[],
+  apiUrl: string
+) =>
   releases
     .filter(
       (release) => !release.draft && !release.tag_name.startsWith('cli-v')
     )
     .map((release) => ({
-      announcement: releaseAnnouncement(release),
+      announcement: releaseAnnouncement(release, apiUrl),
       body: release.body,
       createdAt: release.created_at,
       id: release.id,
@@ -101,20 +118,21 @@ const make = Effect.gen(function* makeReleases() {
         Accept: 'application/vnd.github+json',
         'User-Agent': 'tamery',
         'X-GitHub-Api-Version': '2022-11-28',
+        ...(config.GITHUB_TOKEN && {
+          Authorization: `Bearer ${Redacted.value(config.GITHUB_TOKEN)}`,
+        }),
       })
     ),
     HttpClient.filterStatusOk
   )
 
-  const fetchReleases = client
-    .get(releasesUrl)
-    .pipe(
-      Effect.flatMap(
-        HttpIncomingMessage.schemaBodyJson(Schema.Array(gitHubRelease))
-      ),
-      Effect.map(publishedReleases),
-      Effect.timeout('10 seconds')
-    )
+  const fetchReleases = client.get(releasesUrl).pipe(
+    Effect.flatMap(
+      HttpIncomingMessage.schemaBodyJson(Schema.Array(gitHubRelease))
+    ),
+    Effect.map((releases) => publishedReleases(releases, config.API_URL)),
+    Effect.timeout('10 seconds')
+  )
 
   // WARN(race): A Redis outage queues commands, so an awaited one hangs: reads time out into a miss and writes never block the answer.
   const readStored = redis.send<string | null>('GET', STORED_KEY).pipe(
@@ -171,6 +189,20 @@ const make = Effect.gen(function* makeReleases() {
     )
   })
 
+  // WARN(engine): Cloud Run reaches GitHub from shared Google IPs: serve the Redis copy stale on failure.
+  const list = yield* Effect.gen(function* list() {
+    const stored = yield* readStored
+    const now = yield* Clock.currentTimeMillis
+    if (
+      Option.isSome(stored) &&
+      (now < stored.value.fetchedAt + FRESH_FOR_MS ||
+        now < (stored.value.retryAfter ?? 0))
+    ) {
+      return stored.value.releases
+    }
+    return yield* background.finish(refresh(stored, now))
+  }).pipe(Effect.orDie, Effect.cachedWithTTL('1 minute'))
+
   return {
     draft: Effect.fn(function* draft(version: string, commitId?: string) {
       const { data: release } = yield* Effect.promise(() =>
@@ -217,19 +249,26 @@ const make = Effect.gen(function* makeReleases() {
 
       return release
     }),
-    // WARN(engine): Cloud Run reaches GitHub from shared Google IPs whose anonymous 60 requests an hour other tenants spend: serve the Redis copy stale on failure.
-    list: yield* Effect.gen(function* list() {
-      const stored = yield* readStored
-      const now = yield* Clock.currentTimeMillis
+    list,
+    asset: Effect.fn(function* asset(id: number, name: string) {
+      const type = releaseImageType(name)
+      const url = releaseAssetUrl(config.API_URL, { id, name })
+      const releases = yield* list
       if (
-        Option.isSome(stored) &&
-        (now < stored.value.fetchedAt + FRESH_FOR_MS ||
-          now < (stored.value.retryAfter ?? 0))
+        !type ||
+        !releases.some((release) => release.announcement?.image === url)
       ) {
-        return stored.value.releases
+        return Option.none()
       }
-      return yield* background.finish(refresh(stored, now))
-    }).pipe(Effect.orDie, Effect.cachedWithTTL('1 minute')),
+      const { data } = yield* Effect.tryPromise(() =>
+        github.rest.repos.getReleaseAsset({
+          ...repo,
+          asset_id: id,
+          headers: { accept: 'application/octet-stream' },
+        })
+      )
+      return Option.some({ bytes: data as unknown as ArrayBuffer, type })
+    }),
   }
 })
 

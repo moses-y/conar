@@ -1,33 +1,38 @@
 import { expect, test } from 'bun:test'
 
-import { releaseAnnouncement } from './release-announcement'
+import { releaseAnnouncement, releaseImageType } from './release-announcement'
 
-const IMAGE = {
-  browser_download_url:
-    'https://github.com/wannabespace/tamery/releases/download/v1.0.0/whats-new.png',
-  content_type: 'image/png',
-}
-const ARCHIVE = {
-  browser_download_url:
-    'https://github.com/wannabespace/tamery/releases/download/v1.0.0/tamery.zip',
-  content_type: 'application/zip',
-}
+const API_URL = 'https://api.tamery.test'
+const IMAGE = { content_type: 'image/png', id: 7, name: 'whats-new.png' }
+const ARCHIVE = { content_type: 'application/zip', id: 8, name: 'tamery.zip' }
 
 test.each([
   ['no assets', []],
   ['only non-image assets', [ARCHIVE]],
   [
-    'an image hosted elsewhere',
-    [{ ...IMAGE, browser_download_url: 'https://example.com/whats-new.png' }],
+    'an image type the API does not serve',
+    [{ ...IMAGE, name: 'whats-new.svg' }],
   ],
 ])('no announcement with %s', (_, assets) => {
-  expect(releaseAnnouncement({ assets, body: 'Summary.' })).toBeNull()
+  expect(releaseAnnouncement({ assets, body: 'Summary.' }, API_URL)).toBeNull()
 })
 
-test('the image asset is the picture', () => {
-  expect(releaseAnnouncement({ assets: [ARCHIVE, IMAGE], body: null })).toEqual(
-    { image: IMAGE.browser_download_url, summary: null }
-  )
+test('the image asset is the picture, served by the API', () => {
+  expect(
+    releaseAnnouncement({ assets: [ARCHIVE, IMAGE], body: null }, API_URL)
+  ).toEqual({
+    image: 'https://api.tamery.test/release-assets/7/whats-new.png',
+    summary: null,
+  })
+})
+
+test.each([
+  ['whats-new.png', 'image/png'],
+  ['Whats-New.JPG', 'image/jpeg'],
+  ['whats-new.svg', null],
+  ['whats-new', null],
+])('the type of %s', (name, type) => {
+  expect<string | null>(releaseImageType(name)).toBe(type)
 })
 
 test.each([
@@ -55,5 +60,7 @@ test.each([
   ],
   ['no prose', '### Fixes\n\n- Fixed a bug.', null],
 ])('summary: %s', (_, body, summary) => {
-  expect(releaseAnnouncement({ assets: [IMAGE], body })?.summary).toBe(summary)
+  expect(releaseAnnouncement({ assets: [IMAGE], body }, API_URL)?.summary).toBe(
+    summary
+  )
 })
