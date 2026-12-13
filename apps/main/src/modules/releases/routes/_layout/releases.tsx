@@ -1,11 +1,8 @@
 import { GitBranchIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { SOCIAL_LINKS } from '@tamery/shared/constants'
 import { Badge } from '@tamery/ui/components/badge'
-import { Button } from '@tamery/ui/components/button'
 import {
   Empty,
-  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -38,25 +35,8 @@ const ReleasesPage = () => {
               <HugeiconsIcon icon={GitBranchIcon} strokeWidth={2} />
             </EmptyMedia>
             <EmptyTitle>Release notes are unavailable</EmptyTitle>
-            <EmptyDescription>
-              GitHub did not answer. Every release is also listed there.
-            </EmptyDescription>
+            <EmptyDescription>Try again later.</EmptyDescription>
           </EmptyHeader>
-          <EmptyContent>
-            <Button
-              variant="outline"
-              render={
-                <a
-                  href={`${SOCIAL_LINKS.GITHUB}/releases`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Releases on GitHub"
-                />
-              }
-            >
-              Open on GitHub
-            </Button>
-          </EmptyContent>
         </Empty>
       )}
       <ol className="flex flex-col gap-16">

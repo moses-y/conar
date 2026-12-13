@@ -1,10 +1,5 @@
-import {
-  ArrowUpRight01Icon,
-  GithubIcon,
-  UserMultipleIcon,
-} from '@hugeicons/core-free-icons'
+import { UserMultipleIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { SOCIAL_LINKS } from '@tamery/shared/constants'
 import { MeshBackground } from '@tamery/ui/components/custom/mesh-background'
 import { cn } from '@tamery/ui/utils/cn'
 import { useQuery } from '@tanstack/react-query'
@@ -33,40 +28,23 @@ const TILT_SCROLL_DISTANCE = 480
 const UsageLine = () => {
   const { data: userCount, isPending } = useQuery(userCountQueryOptions)
 
+  if (!isPending && !userCount) {
+    return null
+  }
+
   return (
     <p
       className={cn(
         isPending ? 'invisible' : riseClassName,
-        'text-muted-foreground flex shrink-0 items-center gap-1.5 text-sm delay-1100 lg:h-9'
+        'text-muted-foreground flex shrink-0 items-center gap-1 text-sm delay-1100 lg:h-9'
       )}
     >
-      {!!userCount && (
-        <>
-          <span className="inline-flex items-center gap-1">
-            <HugeiconsIcon
-              icon={UserMultipleIcon}
-              strokeWidth={2}
-              className="size-3.5"
-            />
-            Used by {userCount.toLocaleString('en')}+ people
-          </span>
-          <span aria-hidden>·</span>
-        </>
-      )}
-      <a
-        href={SOCIAL_LINKS.GITHUB}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-foreground decoration-foreground/20 hover:decoration-foreground inline-flex items-center gap-1 underline underline-offset-4 transition-colors"
-      >
-        <HugeiconsIcon icon={GithubIcon} strokeWidth={2} className="size-3.5" />
-        Open source
-        <HugeiconsIcon
-          icon={ArrowUpRight01Icon}
-          strokeWidth={2}
-          className="size-3"
-        />
-      </a>
+      <HugeiconsIcon
+        icon={UserMultipleIcon}
+        strokeWidth={2}
+        className="size-3.5"
+      />
+      Used by {userCount?.toLocaleString('en')}+ people
     </p>
   )
 }

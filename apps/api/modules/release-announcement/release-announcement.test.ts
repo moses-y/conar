@@ -2,32 +2,25 @@ import { expect, test } from 'bun:test'
 
 import { releaseAnnouncement } from './release-announcement'
 
-const IMAGE = {
-  browser_download_url:
-    'https://github.com/wannabespace/tamery/releases/download/v1.0.0/whats-new.png',
-  content_type: 'image/png',
-}
-const ARCHIVE = {
-  browser_download_url:
-    'https://github.com/wannabespace/tamery/releases/download/v1.0.0/tamery.zip',
-  content_type: 'application/zip',
-}
+const MAIN_URL = 'https://tamery.test'
+const IMAGE = 'https://tamery.test/release-images/v1.0.0.png'
 
 test.each([
-  ['no assets', []],
-  ['only non-image assets', [ARCHIVE]],
-  [
-    'an image hosted elsewhere',
-    [{ ...IMAGE, browser_download_url: 'https://example.com/whats-new.png' }],
-  ],
-])('no announcement with %s', (_, assets) => {
-  expect(releaseAnnouncement({ assets, body: 'Summary.' })).toBeNull()
+  ['no body', null],
+  ['no image', 'Summary.'],
+  ['an image hosted elsewhere', 'Summary.\n\n![](https://example.com/a.png)'],
+  ['a link to an image', `Summary.\n\n[shot](${IMAGE})`],
+])('no announcement with %s', (_, body) => {
+  expect(releaseAnnouncement(body, MAIN_URL)).toBeNull()
 })
 
-test('the image asset is the picture', () => {
-  expect(releaseAnnouncement({ assets: [ARCHIVE, IMAGE], body: null })).toEqual(
-    { image: IMAGE.browser_download_url, summary: null }
-  )
+test('the first image on the site is the picture', () => {
+  expect(
+    releaseAnnouncement(
+      `![](https://example.com/a.png)\n\n![What's new](${IMAGE} "Tamery")`,
+      MAIN_URL
+    )
+  ).toEqual({ image: IMAGE, summary: null })
 })
 
 test.each([
@@ -55,5 +48,7 @@ test.each([
   ],
   ['no prose', '### Fixes\n\n- Fixed a bug.', null],
 ])('summary: %s', (_, body, summary) => {
-  expect(releaseAnnouncement({ assets: [IMAGE], body })?.summary).toBe(summary)
+  expect(
+    releaseAnnouncement(`${body}\n\n![](${IMAGE})`, MAIN_URL)?.summary
+  ).toBe(summary)
 })

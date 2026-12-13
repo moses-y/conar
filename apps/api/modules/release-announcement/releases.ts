@@ -1,7 +1,16 @@
 import { generateReleaseNotes } from '@tamery/ai/server/features'
 import { ListReleases } from '@tamery/api-contract/release-announcement/list-releases'
 import { GITHUB_REPO_NAME, GITHUB_REPO_OWNER } from '@tamery/shared/constants'
-import { Cause, Clock, Context, Effect, Layer, Option, Schema } from 'effect'
+import {
+  Cause,
+  Clock,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schema,
+} from 'effect'
 import {
   Headers,
   HttpClient,
@@ -22,18 +31,12 @@ const repo = { owner: GITHUB_REPO_OWNER, repo: GITHUB_REPO_NAME }
 
 const releasesUrl = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/releases?per_page=100`
 
-const STORED_KEY = 'releases:list:v1'
+const STORED_KEY = 'releases:list:v2'
 const STORED_FOR_SECONDS = 7 * 24 * 60 * 60
 const FRESH_FOR_MS = 60 * 60 * 1000
 const BACKOFF_MS = 15 * 60 * 1000
 
 const gitHubRelease = Schema.Struct({
-  assets: Schema.Array(
-    Schema.Struct({
-      browser_download_url: Schema.String,
-      content_type: Schema.String,
-    })
-  ),
   body: Schema.optional(Schema.NullOr(Schema.String)),
   created_at: Schema.String,
   draft: Schema.Boolean,
@@ -53,13 +56,16 @@ const StoredReleases = Schema.fromJsonString(
 const decodeStored = Schema.decodeUnknownEffect(StoredReleases)
 const encodeStored = Schema.encodeEffect(StoredReleases)
 
-const publishedReleases = (releases: readonly (typeof gitHubRelease.Type)[]) =>
+const publishedReleases = (
+  releases: readonly (typeof gitHubRelease.Type)[],
+  mainUrl: string
+) =>
   releases
     .filter(
       (release) => !release.draft && !release.tag_name.startsWith('cli-v')
     )
     .map((release) => ({
-      announcement: releaseAnnouncement(release),
+      announcement: releaseAnnouncement(release.body, mainUrl),
       body: release.body,
       createdAt: release.created_at,
       id: release.id,
@@ -101,20 +107,21 @@ const make = Effect.gen(function* makeReleases() {
         Accept: 'application/vnd.github+json',
         'User-Agent': 'tamery',
         'X-GitHub-Api-Version': '2022-11-28',
+        ...(config.GITHUB_TOKEN && {
+          Authorization: `Bearer ${Redacted.value(config.GITHUB_TOKEN)}`,
+        }),
       })
     ),
     HttpClient.filterStatusOk
   )
 
-  const fetchReleases = client
-    .get(releasesUrl)
-    .pipe(
-      Effect.flatMap(
-        HttpIncomingMessage.schemaBodyJson(Schema.Array(gitHubRelease))
-      ),
-      Effect.map(publishedReleases),
-      Effect.timeout('10 seconds')
-    )
+  const fetchReleases = client.get(releasesUrl).pipe(
+    Effect.flatMap(
+      HttpIncomingMessage.schemaBodyJson(Schema.Array(gitHubRelease))
+    ),
+    Effect.map((releases) => publishedReleases(releases, config.MAIN_URL)),
+    Effect.timeout('10 seconds')
+  )
 
   // WARN(race): A Redis outage queues commands, so an awaited one hangs: reads time out into a miss and writes never block the answer.
   const readStored = redis.send<string | null>('GET', STORED_KEY).pipe(
@@ -217,7 +224,7 @@ const make = Effect.gen(function* makeReleases() {
 
       return release
     }),
-    // WARN(engine): Cloud Run reaches GitHub from shared Google IPs whose anonymous 60 requests an hour other tenants spend: serve the Redis copy stale on failure.
+    // WARN(engine): Cloud Run reaches GitHub from shared Google IPs: serve the Redis copy stale on failure.
     list: yield* Effect.gen(function* list() {
       const stored = yield* readStored
       const now = yield* Clock.currentTimeMillis

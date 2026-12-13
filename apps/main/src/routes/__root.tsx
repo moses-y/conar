@@ -45,14 +45,13 @@ const structuredData = {
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'macOS, Windows, Linux',
       downloadUrl: `${SITE_URL}/download`,
-      license: 'https://www.gnu.org/licenses/agpl-3.0.html',
       publisher: { '@id': `${SITE_URL}/#org` },
       offers: {
         '@type': 'Offer',
         price: '0',
         priceCurrency: 'USD',
       },
-      sameAs: [SOCIAL_LINKS.GITHUB, SOCIAL_LINKS.TWITTER, SOCIAL_LINKS.DISCORD],
+      sameAs: [SOCIAL_LINKS.TWITTER, SOCIAL_LINKS.DISCORD],
     },
     {
       '@type': 'Organization',
@@ -60,7 +59,7 @@ const structuredData = {
       name: 'Tamery',
       url: SITE_URL,
       logo: `${SITE_URL}/logo.png`,
-      sameAs: [SOCIAL_LINKS.GITHUB, SOCIAL_LINKS.TWITTER, SOCIAL_LINKS.DISCORD],
+      sameAs: [SOCIAL_LINKS.TWITTER, SOCIAL_LINKS.DISCORD],
     },
   ],
 } satisfies Graph

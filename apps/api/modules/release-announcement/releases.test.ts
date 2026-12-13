@@ -22,7 +22,7 @@ import { GitHub } from '~/platform/github'
 
 import { Releases } from './releases'
 
-const KEY = 'releases:list:v1'
+const KEY = 'releases:list:v2'
 const HOUR = 60 * 60 * 1000
 
 const logged: {
@@ -34,16 +34,12 @@ afterEach(() => {
   logged.length = 0
 })
 
+const releaseBody = (tagName: string) =>
+  `Adds DuckDB.\n\n![](https://tamery.test/release-images/${tagName}.png)`
+
 const release = (tagName: string, id: number) => ({
-  assets: [
-    {
-      browser_download_url: `https://github.com/wannabespace/tamery/releases/download/${tagName}/whats-new.png`,
-      content_type: 'image/png',
-      state: 'uploaded',
-    },
-  ],
   author: { login: 'tamery' },
-  body: 'Adds DuckDB.',
+  body: releaseBody(tagName),
   created_at: '2026-01-01T00:00:00Z',
   draft: false,
   id,
@@ -55,10 +51,10 @@ const release = (tagName: string, id: number) => ({
 
 const listed = (tagName: string, id: number) => ({
   announcement: {
-    image: `https://github.com/wannabespace/tamery/releases/download/${tagName}/whats-new.png`,
+    image: `https://tamery.test/release-images/${tagName}.png`,
     summary: 'Adds DuckDB.',
   },
-  body: 'Adds DuckDB.',
+  body: releaseBody(tagName),
   createdAt: '2026-01-01T00:00:00Z',
   id,
   name: tagName,
@@ -145,7 +141,8 @@ const run = <A>(
               github.layer,
               Layer.succeed(ApiConfig, {
                 ALERTS_EMAIL: 'alerts@tamery.test',
-                GITHUB_TOKEN: Redacted.make('unused'),
+                GITHUB_TOKEN: Redacted.make('token'),
+                MAIN_URL: 'https://tamery.test',
               } as never),
               Layer.succeed(Emails, {
                 send: () => Effect.succeed(true),
@@ -176,7 +173,7 @@ const warnings = (message: string) =>
     (entry) => Array.isArray(entry.message) && entry.message[0] === message
   )
 
-test('lists published releases anonymously and stores them in Redis', async () => {
+test('lists published releases with the token and stores them in Redis', async () => {
   const fake = fakes({
     github: () =>
       reply([
@@ -197,17 +194,13 @@ test('lists published releases anonymously and stores them in Redis', async () =
   )
 
   const expected = [
-    {
-      ...listed('v1.2.0', 2),
-      announcement: { ...listed('v1.2.0', 2).announcement, summary: null },
-      body: undefined,
-    },
+    { ...listed('v1.2.0', 2), announcement: null, body: undefined },
     listed('v1.1.0', 1),
   ]
   expect(result.list).toEqual(expected)
   expect(result.write).toEqual({ fetchedAt: 0, releases: expected })
   expect(fake.requests).toHaveLength(1)
-  expect(fake.requests[0]?.has('authorization')).toBe(false)
+  expect(fake.requests[0]?.get('authorization')).toBe('Bearer token')
   expect(fake.requests[0]?.get('user-agent')).toBe('tamery')
 })
 

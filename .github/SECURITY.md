@@ -4,14 +4,13 @@ Tamery connects to real databases and holds real credentials, so we take securit
 
 ## Reporting a vulnerability
 
-Please report privately, not in a public issue. Open a draft advisory under the repo's
-[Security tab](https://github.com/wannabespace/tamery/security/advisories/new) and it reaches us directly.
+Please report privately to [hello@tamery.app](mailto:hello@tamery.app).
 
 Include what you found, how to reproduce it, and what an attacker could do with it. A proof of concept helps.
 
 We will reply within 3 business days, work on a fix, and credit you once it ships (unless you would rather stay anonymous).
 
-Please give us 90 days to patch before you share the details anywhere. If GitHub is not an option, write to hello@tamery.app.
+Please give us 90 days to patch before you share the details anywhere.
 
 ## Safe harbor
 

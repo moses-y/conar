@@ -4,7 +4,7 @@ pkgrel=1
 pkgdesc="AI-powered tool for working with Postgres, MySQL, MSSQL, ClickHouse and SQLite."
 arch=('x86_64')
 url="https://tamery.app"
-license=('AGPL-3.0-or-later')
+license=('LicenseRef-Proprietary')
 depends=(
   'alsa-lib'
   'at-spi2-core'
@@ -34,6 +34,8 @@ depends=(
 provides=('tamery')
 conflicts=('tamery')
 options=('!strip' '!emptydirs')
+source=('LICENSE')
+sha256sums=('SKIP')
 source_x86_64=("tamery-${pkgver}.deb::https://download.tamery.app/versions/${pkgver}/linux/deb/x64")
 sha256sums_x86_64=('SKIP')
 
@@ -42,4 +44,6 @@ package() {
 
   install -dm755 "${pkgdir}/usr/bin"
   ln -s /opt/Tamery/tamery-desktop "${pkgdir}/usr/bin/tamery"
+
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }

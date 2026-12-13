@@ -7,4 +7,4 @@
 
 Needs the `AUR_SSH_PRIVATE_KEY`, `AUR_GIT_NAME` and `AUR_GIT_EMAIL` secrets; the key must belong to an AUR account that maintains `tamery-bin`.
 
-To try it locally on Arch: set `pkgver` to a released version, then `updpkgsums && makepkg -si` in this folder.
+To try it locally on Arch: copy the root `LICENSE` here, set `pkgver` to a released version, then `updpkgsums && makepkg -si` in this folder.

@@ -17,6 +17,10 @@ export type DesktopCapture =
       event: 'ai_chat_folder_outside_decided'
       properties: { decision: 'always' | 'chat' | 'never' | 'once' }
     }
+  | {
+      event: 'help_menu_used'
+      properties: { item: 'documentation' | 'report_issue' }
+    }
   | { event: 'mcp_background_window_opened' }
   | { event: 'tray_used'; properties: { action: 'open' | 'quit' } }
 

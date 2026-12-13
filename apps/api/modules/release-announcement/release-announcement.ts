@@ -1,4 +1,4 @@
-const IMAGE_ASSET_PREFIX = 'https://github.com/'
+const MARKDOWN_IMAGE = /!\[[^\]]*\]\((?<url>[^)\s]+)/gu
 const SKIPPED_BLOCK = /^(?:#|[-*+]\s|\d+[.)]\s|>|\||<|!\[)/u
 
 const releaseSummary = (body: string) =>
@@ -18,19 +18,18 @@ const releaseSummary = (body: string) =>
     )
     .find(Boolean) ?? null
 
-export const releaseAnnouncement = (release: {
-  assets: readonly { browser_download_url: string; content_type: string }[]
-  body?: string | null
-}) => {
-  const image = release.assets.find(
-    (asset) =>
-      asset.content_type.startsWith('image/') &&
-      asset.browser_download_url.startsWith(IMAGE_ASSET_PREFIX)
-  )?.browser_download_url
-
-  if (!image) {
+export const releaseAnnouncement = (
+  body: string | null | undefined,
+  mainUrl: string
+) => {
+  if (!body) {
     return null
   }
 
-  return { image, summary: release.body ? releaseSummary(release.body) : null }
+  const image = Array.from(
+    body.matchAll(MARKDOWN_IMAGE),
+    (match) => match.groups?.url
+  ).find((url) => url?.startsWith(`${mainUrl}/`))
+
+  return image ? { image, summary: releaseSummary(body) } : null
 }

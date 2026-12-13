@@ -17,16 +17,11 @@
   ],
   "homepage": "https://tamery.app",
   "bugs": {
-    "url": "https://github.com/wannabespace/tamery/issues"
+    "email": "hello@tamery.app"
   },
   "author": {
     "name": "Wannabe Space, LLC",
     "email": "hello@wannabespace.com"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/wannabespace/tamery.git",
-    "directory": "apps/cli"
   },
   "type": "module",
   "scripts": {
