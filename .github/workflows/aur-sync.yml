@@ -28,6 +28,7 @@ jobs:
         with:
           pkgname: tamery-bin
           pkgbuild: aur/PKGBUILD
+          assets: LICENSE
           updpkgsums: true
           test: true
           commit_username: ${{ secrets.AUR_GIT_NAME }}
