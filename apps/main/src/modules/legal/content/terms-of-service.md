@@ -32,7 +32,7 @@ Tamery is a database management tool that provides:
 - Illegal or unauthorized purposes
 - Attempting to access other accounts or systems without authorization
 - Interfering with or disrupting the service
-- Attempting to break or bypass the security of our hosted service, except as our [security policy](https://github.com/wannabespace/tamery/blob/main/.github/SECURITY.md) allows
+- Attempting to break or bypass the security of our hosted service, except as our [security policy](https://tamery.app/security) allows
 - Transmitting malicious code
 
 Tamery's source code is available under the AGPL-3.0 license, which governs your use of the code itself.

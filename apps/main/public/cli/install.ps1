@@ -28,43 +28,45 @@
   $tarball = "$url/-/cli-windows-$cpu-$version.tgz"
   $dir = Join-Path $HOME '.tamery\bin'
   $exe = Join-Path $dir 'tamery.exe'
-  $download = "$exe.download"
-  $unpacked = Join-Path $dir '.install'
+  # WARN(engine): System32's bsdtar by path, as a GNU tar from Git on PATH reads `C:` as a remote host.
+  $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+  if (-not (Test-Path $tar)) {
+    throw 'Tamery install failed: Windows 10 1803 or later is needed.'
+  }
+  # WARN(race): Unique per run, so parallel installs never share files; inside $dir, so the final Move-Item is a rename.
+  $unpacked = Join-Path $dir ".install.$([IO.Path]::GetRandomFileName())"
   $archive = Join-Path $unpacked 'package.tgz'
-  Remove-Item $unpacked -Recurse -Force -ErrorAction SilentlyContinue
   New-Item -ItemType Directory -Force -Path $unpacked | Out-Null
 
-  Write-Host "Downloading Tamery CLI $version for windows-$cpu"
   try {
-    $integrity = (Invoke-RestMethod -Uri "$url/$version").dist.integrity
-    Invoke-WebRequest -UseBasicParsing -Uri $tarball -OutFile $archive
-  } catch {
+    Write-Host "Downloading Tamery CLI $version for windows-$cpu"
+    try {
+      $integrity = (Invoke-RestMethod -Uri "$url/$version").dist.integrity
+      Invoke-WebRequest -UseBasicParsing -Uri $tarball -OutFile $archive
+    } catch {
+      throw "Tamery install failed: could not download $package@$version. Is $version a released version? $_"
+    }
+
+    $expected = if ($integrity -like 'sha512-*') {
+      [BitConverter]::ToString([Convert]::FromBase64String($integrity.Substring(7))).Replace('-', '')
+    }
+    $actual = (Get-FileHash -Algorithm SHA512 -Path $archive).Hash
+    if (-not $expected -or $expected -ne $actual) {
+      throw "Tamery install failed: the checksum of $package@$version does not match npm's. Nothing was installed."
+    }
+
+    & $tar -xzf $archive -C $unpacked package/bin/tamery.exe
+    if ($LASTEXITCODE -ne 0) {
+      throw "Tamery install failed: could not unpack $package@$version."
+    }
+
+    # A running tamery.exe cannot be overwritten, only renamed.
+    Remove-Item "$exe.old" -Force -ErrorAction SilentlyContinue
+    if (Test-Path $exe) { Move-Item $exe "$exe.old" -Force }
+    Move-Item (Join-Path $unpacked 'package\bin\tamery.exe') $exe
+  } finally {
     Remove-Item $unpacked -Recurse -Force -ErrorAction SilentlyContinue
-    throw "Tamery install failed: could not download $package@$version. Is $version a released version? $_"
   }
-
-  $expected = if ($integrity -like 'sha512-*') {
-    [BitConverter]::ToString([Convert]::FromBase64String($integrity.Substring(7))).Replace('-', '')
-  }
-  $actual = (Get-FileHash -Algorithm SHA512 -Path $archive).Hash
-  if (-not $expected -or $expected -ne $actual) {
-    Remove-Item $unpacked -Recurse -Force
-    throw "Tamery install failed: the checksum of $package@$version does not match npm's. Nothing was installed."
-  }
-
-  # WARN(engine): System32's bsdtar by path, as a GNU tar from Git on PATH reads `C:` as a remote host.
-  & (Join-Path $env:SystemRoot 'System32\tar.exe') -xzf $archive -C $unpacked package/bin/tamery.exe
-  if ($LASTEXITCODE -ne 0) {
-    Remove-Item $unpacked -Recurse -Force
-    throw "Tamery install failed: could not unpack $package@$version."
-  }
-  Move-Item (Join-Path $unpacked 'package\bin\tamery.exe') $download -Force
-  Remove-Item $unpacked -Recurse -Force
-
-  # A running tamery.exe cannot be overwritten, only renamed.
-  Remove-Item "$exe.old" -Force -ErrorAction SilentlyContinue
-  if (Test-Path $exe) { Move-Item $exe "$exe.old" -Force }
-  Move-Item $download $exe
   Write-Host "Installed Tamery CLI $version to $exe"
 
   # Read and written raw: [Environment]::SetEnvironmentVariable would save the user PATH as REG_SZ and break its %VAR% entries.

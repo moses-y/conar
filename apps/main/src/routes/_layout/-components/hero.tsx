@@ -28,23 +28,23 @@ const TILT_SCROLL_DISTANCE = 480
 const UsageLine = () => {
   const { data: userCount, isPending } = useQuery(userCountQueryOptions)
 
+  if (!isPending && !userCount) {
+    return null
+  }
+
   return (
     <p
       className={cn(
         isPending ? 'invisible' : riseClassName,
-        'text-muted-foreground flex shrink-0 items-center gap-1.5 text-sm delay-1100 lg:h-9'
+        'text-muted-foreground flex shrink-0 items-center gap-1 text-sm delay-1100 lg:h-9'
       )}
     >
-      {!!userCount && (
-        <span className="inline-flex items-center gap-1">
-          <HugeiconsIcon
-            icon={UserMultipleIcon}
-            strokeWidth={2}
-            className="size-3.5"
-          />
-          Used by {userCount.toLocaleString('en')}+ people
-        </span>
-      )}
+      <HugeiconsIcon
+        icon={UserMultipleIcon}
+        strokeWidth={2}
+        className="size-3.5"
+      />
+      Used by {userCount?.toLocaleString('en')}+ people
     </p>
   )
 }

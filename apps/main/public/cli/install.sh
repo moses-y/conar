@@ -96,7 +96,7 @@ main() {
   else
     fail "sha512sum or shasum is needed to check the download."
   fi
-  if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+  if [ "${#expected}" -ne 128 ] || [ "$expected" != "$actual" ]; then
     fail "the checksum of $package@$version does not match npm's. Nothing was installed."
   fi
 

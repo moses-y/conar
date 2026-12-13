@@ -1,38 +1,26 @@
 import { expect, test } from 'bun:test'
 
-import { releaseAnnouncement, releaseImageType } from './release-announcement'
+import { releaseAnnouncement } from './release-announcement'
 
-const API_URL = 'https://api.tamery.test'
-const IMAGE = { content_type: 'image/png', id: 7, name: 'whats-new.png' }
-const ARCHIVE = { content_type: 'application/zip', id: 8, name: 'tamery.zip' }
+const MAIN_URL = 'https://tamery.test'
+const IMAGE = 'https://tamery.test/release-images/v1.0.0.png'
 
 test.each([
-  ['no assets', []],
-  ['only non-image assets', [ARCHIVE]],
-  [
-    'an image type the API does not serve',
-    [{ ...IMAGE, name: 'whats-new.svg' }],
-  ],
-])('no announcement with %s', (_, assets) => {
-  expect(releaseAnnouncement({ assets, body: 'Summary.' }, API_URL)).toBeNull()
+  ['no body', null],
+  ['no image', 'Summary.'],
+  ['an image hosted elsewhere', 'Summary.\n\n![](https://example.com/a.png)'],
+  ['a link to an image', `Summary.\n\n[shot](${IMAGE})`],
+])('no announcement with %s', (_, body) => {
+  expect(releaseAnnouncement(body, MAIN_URL)).toBeNull()
 })
 
-test('the image asset is the picture, served by the API', () => {
+test('the first image on the site is the picture', () => {
   expect(
-    releaseAnnouncement({ assets: [ARCHIVE, IMAGE], body: null }, API_URL)
-  ).toEqual({
-    image: 'https://api.tamery.test/release-assets/7/whats-new.png',
-    summary: null,
-  })
-})
-
-test.each([
-  ['whats-new.png', 'image/png'],
-  ['Whats-New.JPG', 'image/jpeg'],
-  ['whats-new.svg', null],
-  ['whats-new', null],
-])('the type of %s', (name, type) => {
-  expect<string | null>(releaseImageType(name)).toBe(type)
+    releaseAnnouncement(
+      `![](https://example.com/a.png)\n\n![What's new](${IMAGE} "Tamery")`,
+      MAIN_URL
+    )
+  ).toEqual({ image: IMAGE, summary: null })
 })
 
 test.each([
@@ -60,7 +48,7 @@ test.each([
   ],
   ['no prose', '### Fixes\n\n- Fixed a bug.', null],
 ])('summary: %s', (_, body, summary) => {
-  expect(releaseAnnouncement({ assets: [IMAGE], body }, API_URL)?.summary).toBe(
-    summary
-  )
+  expect(
+    releaseAnnouncement(`${body}\n\n![](${IMAGE})`, MAIN_URL)?.summary
+  ).toBe(summary)
 })

@@ -1,12 +1,4 @@
-const IMAGE_TYPES = {
-  avif: 'image/avif',
-  gif: 'image/gif',
-  jpeg: 'image/jpeg',
-  jpg: 'image/jpeg',
-  png: 'image/png',
-  webp: 'image/webp',
-} as const
-
+const MARKDOWN_IMAGE = /!\[[^\]]*\]\((?<url>[^)\s]+)/gu
 const SKIPPED_BLOCK = /^(?:#|[-*+]\s|\d+[.)]\s|>|\||<|!\[)/u
 
 const releaseSummary = (body: string) =>
@@ -26,36 +18,18 @@ const releaseSummary = (body: string) =>
     )
     .find(Boolean) ?? null
 
-const imageExtension = (name: string) => name.split('.').at(-1)?.toLowerCase()
-
-/** WARN(contract): `routers/release-assets.ts` serves this path, so the repo's assets stay private. */
-export const releaseAssetUrl = (
-  apiUrl: string,
-  asset: { id: number; name: string }
-) => `${apiUrl}/release-assets/${asset.id}/${encodeURIComponent(asset.name)}`
-
 export const releaseAnnouncement = (
-  release: {
-    assets: readonly { content_type: string; id: number; name: string }[]
-    body?: string | null
-  },
-  apiUrl: string
+  body: string | null | undefined,
+  mainUrl: string
 ) => {
-  const asset = release.assets.find(
-    (candidate) =>
-      candidate.content_type.startsWith('image/') &&
-      Object.hasOwn(IMAGE_TYPES, imageExtension(candidate.name) ?? '')
-  )
-
-  if (!asset) {
+  if (!body) {
     return null
   }
 
-  return {
-    image: releaseAssetUrl(apiUrl, asset),
-    summary: release.body ? releaseSummary(release.body) : null,
-  }
-}
+  const image = Array.from(
+    body.matchAll(MARKDOWN_IMAGE),
+    (match) => match.groups?.url
+  ).find((url) => url?.startsWith(`${mainUrl}/`))
 
-export const releaseImageType = (name: string) =>
-  IMAGE_TYPES[imageExtension(name) as keyof typeof IMAGE_TYPES] ?? null
+  return image ? { image, summary: releaseSummary(body) } : null
+}

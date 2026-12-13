@@ -1,6 +1,6 @@
 # Infrastructure
 
-OpenTofu for the GCP project. `infra/` is the source of truth for everything except images, secret values, Cloudflare and the budget: never change its settings by hand. The repo and workflow logs are public.
+OpenTofu for the GCP project. `infra/` is the source of truth for everything except images, secret values, Cloudflare and the budget: never change its settings by hand. Anyone who can read the repo can read its workflow logs, so keep secret values out of them.
 
 ## Applying
 

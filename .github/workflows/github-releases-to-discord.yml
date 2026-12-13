@@ -20,6 +20,8 @@ jobs:
           color: '2105893'
           username: Release Changelog
           avatar_url: 'https://tamery.app/logo.png'
+          custom_html_url: https://tamery.app/releases#${{ github.event.release.tag_name }}
+          remove_github_reference_links: true
           content: '||@everyone||'
           footer_title: Changelog
           reduce_headings: true

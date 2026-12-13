@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  # The repo is public: anyone signed in to GitHub could download a build record.
+  # WARN(security): A build record holds build args and logs, and anyone with read access to the repo could download it.
   DOCKER_BUILD_RECORD_UPLOAD: false
   DOCKER_BUILD_SUMMARY: false
   REGION: europe-west3
