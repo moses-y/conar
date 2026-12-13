@@ -35,8 +35,6 @@ Tamery is a database management tool that provides:
 - Attempting to break or bypass the security of our hosted service, except as our [security policy](https://tamery.app/security) allows
 - Transmitting malicious code
 
-Tamery's source code is available under the AGPL-3.0 license, which governs your use of the code itself.
-
 ## 5. Your Databases and Data
 
 ### What We Do
@@ -94,7 +92,7 @@ We handle your data as described in our [Privacy Policy](/privacy-policy). Key p
 
 ## 10. Intellectual Property
 
-- Service and content owned by Wannabe Space, LLC; the source code is licensed under AGPL-3.0
+- Service, content and source code owned by Wannabe Space, LLC
 - You retain ownership of your data and database connections
 - You grant us a limited license to process your data solely to provide the service
 

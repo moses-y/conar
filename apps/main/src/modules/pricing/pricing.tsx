@@ -21,7 +21,7 @@ const PLAN_SETTINGS_URL = `${import.meta.env.VITE_PUBLIC_WEB_URL}/settings/billi
 const ENTERPRISE_FEATURES = [
   'Volume pricing and custom terms',
   'Priority support from the people who build it',
-  'Self-hosting help (AGPL-3.0)',
+  'Self-hosting help',
 ]
 
 export const Pricing = () => {

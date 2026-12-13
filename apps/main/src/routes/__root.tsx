@@ -45,7 +45,6 @@ const structuredData = {
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'macOS, Windows, Linux',
       downloadUrl: `${SITE_URL}/download`,
-      license: 'https://www.gnu.org/licenses/agpl-3.0.html',
       publisher: { '@id': `${SITE_URL}/#org` },
       offers: {
         '@type': 'Offer',
