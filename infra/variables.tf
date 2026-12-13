@@ -1,6 +1,6 @@
 variable "alerts_email" {
-  type      = string
-  sensitive = true
+  type    = string
+  default = "alerts@tamery.app"
 }
 
 variable "sql_authorized_networks" {

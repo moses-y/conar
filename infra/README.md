@@ -4,7 +4,7 @@ OpenTofu for the GCP project. `infra/` is the source of truth for everything exc
 
 ## Applying
 
-- `infra.yml` applies only plans that just update existing Cloud Run services and jobs, once the `infra` environment is approved. **The owner applies any other plan from Cloud Shell** (OpenTofu 1.13.9, `TF_VAR_alerts_email` and `TF_VAR_sql_authorized_networks` set), never from a laptop.
+- `infra.yml` applies only plans that just update existing Cloud Run services and jobs, once the `infra` environment is approved. **The owner applies any other plan from Cloud Shell** (OpenTofu 1.13.9, `TF_VAR_sql_authorized_networks` set), never from a laptop.
 - `sql_authorized_networks` has no default, so a forgotten one is asked for instead of emptying Cloud SQL's networks.
 - Data copies and checks run as one-off Cloud Run Jobs in the VPC: Redis is private only, and Cloud SQL's public address admits only `sql_authorized_networks`.
 

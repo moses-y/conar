@@ -18,7 +18,6 @@ concurrency:
 
 env:
   TF_IN_AUTOMATION: 'true'
-  TF_VAR_alerts_email: ${{ secrets.TF_VAR_ALERTS_EMAIL }}
   TF_VAR_sql_authorized_networks: ${{ secrets.TF_VAR_SQL_AUTHORIZED_NETWORKS }}
   # tamery-tofu may only update existing Cloud Run services and jobs (infra/README.md → Least privilege), and the apply job runs only on the changes the plan job showed.
   BEYOND_CLOUD_RUN: '.resource_changes[] | select(.change.actions != ["no-op"] and .change.actions != ["read"]) | select((.type | IN("google_cloud_run_v2_service", "google_cloud_run_v2_job")) and .change.actions == ["update"] | not) | .address'
